@@ -57,6 +57,10 @@ DATABASE_URL=postgresql://postgres:<password>@db:5432/bible-books-tracker
 FRONTEND_URL=https://bible.terrancehuang.dev
 POSTGRES_PASSWORD=...
 VITE_GOOGLE_CLIENT_ID=...   # baked into frontend bundle at Docker build time — must be present
+BACKUP_S3_ACCESS_KEY=...    # Cloudflare R2 credentials — R2 → Manage R2 API Tokens in CF dashboard
+BACKUP_S3_SECRET_KEY=...
+BACKUP_S3_ENDPOINT=...      # from `terraform output backup_s3_endpoint`
+BACKUP_S3_BUCKET=...        # from `terraform output backup_bucket_name`
 ```
 
 `VITE_GOOGLE_CLIENT_ID` is a Vite build-time variable. It gets embedded in the JS bundle when the frontend Docker image is built. Changing it requires rebuilding the frontend container.

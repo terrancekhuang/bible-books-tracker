@@ -281,8 +281,9 @@ export default function Tracker() {
     return `${visibleBooks.length} book${visibleBooks.length !== 1 ? 's' : ''} · ${read} of ${total} chapters · ${pct}%`;
   })();
 
+  const statusLabel = { not_started: 'Not Started', in_progress: 'In Progress', complete: 'Finished', not_finished: 'Not Finished' }[filterStatus];
   const leafHeading = flattened
-    ? (search.trim() ? `Search: "${search.trim()}"` : testamentFilter || 'Matching books')
+    ? (search.trim() ? `Search: "${search.trim()}"` : [testamentFilter, statusLabel].filter(Boolean).join(' · ') || 'Matching books')
     : (openCategory ?? '');
 
   return (

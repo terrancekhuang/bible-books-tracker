@@ -16,6 +16,7 @@ import NavBar from './components/NavBar'
 import SignInNudge from './components/SignInNudge'
 import ReadingRhythm from './components/ReadingRhythm'
 import { useTooltip } from './lib/useTooltip'
+import { parseLocalDate } from './lib/historyLogic'
 import { TOTAL_CHAPTERS, TOTAL_BOOKS, bestRead, calculateOverallProgress, calculateProgress, nextChapter, percent, type Book } from './lib/trackerLogic'
 import { CATEGORY_ORDER, CLOTH, GILT } from './lib/volumesTokens'
 import { leafSurfaceStyle } from './lib/leafSurface'
@@ -113,6 +114,11 @@ export default function Dashboard() {
   const editGoalTooltip = useTooltip('Edit goal')
 
   const stats = dashboard?.stats ?? null
+  const streakStart = stats?.current_streak_start ? parseLocalDate(stats.current_streak_start) : null
+  const streakTooltip = useTooltip(streakStart && `Since ${streakStart.toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric',
+    year: streakStart.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+  })}`)
   const activity = dashboard?.activity ?? null
   const user = dashboard?.user ?? null
 
@@ -246,7 +252,11 @@ export default function Dashboard() {
               first
               icon={<FlameIcon size={15} />}
               label="Streak"
-              value={isInitialLoading ? undefined : `${stats?.current_streak ?? 0}d`}
+              value={isInitialLoading ? undefined : (
+                <span onMouseEnter={streakTooltip.onMouseEnter} onMouseLeave={streakTooltip.onMouseLeave} style={streakStart ? { cursor: 'help' } : undefined}>
+                  {stats?.current_streak ?? 0}d{streakTooltip.tooltip}
+                </span>
+              )}
             >
               {isInitialLoading ? <Skeleton className="h-7 w-14 mt-1.5" /> : undefined}
             </LeafMarginaliaItem>

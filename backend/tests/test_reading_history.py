@@ -96,6 +96,7 @@ class TestStreaks:
         result = reading_history.stats(user_id, 0)
         assert result['best_streak'] == 3
         assert result['current_streak'] == 3
+        assert result['current_streak_start'] == _utc_at(days_ago=2, hour=12).date().isoformat()
 
     def test_a_gap_breaks_the_streak(self, test_user, seed_chapter):
         user_id, _ = test_user
@@ -122,6 +123,7 @@ class TestStreaks:
         result = reading_history.stats(user_id, 0)
         assert result['best_streak'] == 2
         assert result['current_streak'] == 0
+        assert result['current_streak_start'] is None
 
     def test_many_chapters_in_a_day_is_still_one_day(self, test_user, seed_chapter):
         user_id, _ = test_user

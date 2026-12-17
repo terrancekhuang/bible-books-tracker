@@ -225,7 +225,7 @@ export default function Dashboard() {
                 >
                   {showRemaining
                     ? `${(TOTAL_CHAPTERS - totalRead).toLocaleString()} of ${TOTAL_CHAPTERS.toLocaleString()} chapters left · ${TOTAL_BOOKS - booksComplete} of ${TOTAL_BOOKS} books left · ${percent(TOTAL_CHAPTERS - totalRead, TOTAL_CHAPTERS)}% left`
-                    : `${totalRead.toLocaleString()} of ${TOTAL_CHAPTERS.toLocaleString()} chapters · ${booksComplete} of ${TOTAL_BOOKS} books complete · ${percent(totalRead, TOTAL_CHAPTERS)}%`}
+                    : `${totalRead.toLocaleString()} of ${TOTAL_CHAPTERS.toLocaleString()} chapters · ${booksComplete} of ${TOTAL_BOOKS} books · ${percent(totalRead, TOTAL_CHAPTERS)}%`}
                   <span style={{ display: 'inline-flex', opacity: 0.55, transform: showRemaining ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease, opacity 0.15s ease' }}>
                     <SwapIcon size={12} />
                   </span>

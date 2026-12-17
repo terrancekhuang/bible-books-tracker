@@ -19,6 +19,8 @@ const SHELF_BACKGROUND = [
   'linear-gradient(180deg, #1D1813 0%, var(--color-shelf) 44%, #17120E 100%)',
 ].join(', ')
 
+const STATUS_LABELS: Record<string, string> = { not_started: 'Not Started', in_progress: 'In Progress', complete: 'Finished', not_finished: 'Not Finished' };
+
 export default function Tracker() {
   const { data: user } = useCurrentUserQuery();
   const { data: books = [], isError: booksError, refetch: refetchBooks } = useBooksQuery();
@@ -281,9 +283,8 @@ export default function Tracker() {
     return `${visibleBooks.length} book${visibleBooks.length !== 1 ? 's' : ''} · ${read} of ${total} chapters · ${pct}%`;
   })();
 
-  const statusLabel = { not_started: 'Not Started', in_progress: 'In Progress', complete: 'Finished', not_finished: 'Not Finished' }[filterStatus];
   const leafHeading = flattened
-    ? (search.trim() ? `Search: "${search.trim()}"` : [testamentFilter, statusLabel].filter(Boolean).join(' · ') || 'Matching books')
+    ? (search.trim() ? `Search: "${search.trim()}"` : [testamentFilter, STATUS_LABELS[filterStatus]].filter(Boolean).join(' · ') || 'Matching books')
     : (openCategory ?? '');
 
   return (
@@ -372,10 +373,7 @@ export default function Tracker() {
             }}
           >
             <option value="">Status</option>
-            <option value="not_started">Not Started</option>
-            <option value="in_progress">In Progress</option>
-            <option value="complete">Finished</option>
-            <option value="not_finished">Not Finished</option>
+            {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
           {(search || filterStatus || testamentFilter) && (
             <button

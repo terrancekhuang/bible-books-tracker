@@ -37,6 +37,9 @@ export interface Stats {
    *  Missing from stats cached before the field existed. */
   progress_chapters_last_7_days?: number
   current_streak: number
+  /** Local date (YYYY-MM-DD) the current streak began; null with no streak. Missing from
+   *  stats cached before the field existed. */
+  current_streak_start?: string | null
   best_streak: number
   total_chapters: number
   total_days: number

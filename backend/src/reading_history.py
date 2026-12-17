@@ -138,16 +138,19 @@ def _stats(cur, user_id: int, tz_offset: int) -> dict:
             FROM local_dates
         ),
         streaks AS (
-            SELECT COUNT(*) AS length, MAX(read_date) AS last_day
+            SELECT COUNT(*) AS length, MIN(read_date) AS first_day, MAX(read_date) AS last_day
             FROM dates GROUP BY grp
+        ),
+        -- Yesterday still counts: a streak is only broken once a whole day passes.
+        current_streak AS (
+            SELECT length, first_day FROM streaks
+            WHERE last_day >= %(today)s - INTERVAL '1 day'
+            ORDER BY last_day DESC LIMIT 1
         )
         SELECT
-            MAX(length) AS best_streak,
-            -- Yesterday still counts: a streak is only broken once a whole day passes.
-            (SELECT length FROM streaks
-             WHERE last_day >= %(today)s - INTERVAL '1 day'
-             ORDER BY last_day DESC LIMIT 1) AS current_streak
-        FROM streaks
+            (SELECT MAX(length) FROM streaks) AS best_streak,
+            (SELECT length FROM current_streak) AS current_streak,
+            (SELECT first_day FROM current_streak) AS current_streak_start
     """, {'tz': tz_offset, 'user': user_id, 'today': local_today})
     streak_row = cur.fetchone()
 
@@ -177,6 +180,8 @@ def _stats(cur, user_id: int, tz_offset: int) -> dict:
         'total_days': int(agg['total_days']),
         'best_streak': int(streak_row['best_streak'] or 0),
         'current_streak': int(streak_row['current_streak'] or 0),
+        # The local date the current streak began (YYYY-MM-DD), or None with no streak.
+        'current_streak_start': streak_row['current_streak_start'] and streak_row['current_streak_start'].isoformat(),
         'chapters_today': int(agg['chapters_today']),
         'chapters_this_week': int(agg['chapters_this_week']),
         'chapters_last_7_days': int(agg['chapters_last_7_days']),

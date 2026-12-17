@@ -57,6 +57,7 @@ export default function Profile() {
   const [goalInput, setGoalInput] = useState('')
   const [goalError, setGoalError] = useState<string | null>(null)
   const editGoalTooltip = useTooltip('Edit goal')
+  const paceTooltip = useTooltip("New chapters only. Rereads don't count.")
 
   const cycles = rawCycles ?? []
   const currentCycle = cycles.length > 0 ? cycles[cycles.length - 1] : null
@@ -194,13 +195,18 @@ export default function Profile() {
             <LeafMarginaliaItem first icon={<TrophyIcon size={15} />} label="Best Streak" value={`${stats?.best_streak ?? 0}d`} />
             <LeafMarginaliaItem icon={<BookOpenIcon size={15} />} label="Total Chapters" value={stats?.total_chapters ?? 0} />
             <LeafMarginaliaItem icon={<StarIcon size={15} />} label="Reading Days" value={stats?.total_days ?? 0} />
-            <LeafMarginaliaItem icon={<TargetIcon size={15} />} label="Avg Pace" value={paceCardValue} />
+            <LeafMarginaliaItem icon={<TargetIcon size={15} />} label="Avg Pace">
+              <span
+                className="slab text-2xl mt-1"
+                onMouseEnter={paceTooltip.onMouseEnter}
+                onMouseLeave={paceTooltip.onMouseLeave}
+                style={{ color: 'var(--color-ink)', cursor: 'help' }}
+              >
+                {paceCardValue}{paceTooltip.tooltip}
+              </span>
+              {projectionNote && <span className="italic" style={{ color: dimText, fontSize: 13 }}>{projectionNote}</span>}
+            </LeafMarginaliaItem>
           </div>
-          {projectionNote && (
-            <p className="italic text-center mt-3" style={{ color: dimText, fontSize: 14 }}>
-              {projectionNote}
-            </p>
-          )}
 
           <LeafDivider />
 

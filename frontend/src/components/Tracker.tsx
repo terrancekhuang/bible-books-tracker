@@ -116,9 +116,13 @@ export default function Tracker() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedBookName, openCategory, flattened]);
 
+  // replaceState below clears the browser's copy, but react-router keeps location.state, so
+  // without this every books refetch (i.e. every log) would re-apply the Dashboard's request.
+  const handledNavKey = useRef<string | null>(null);
   useEffect(() => {
     const state = location.state as { selectBook?: string; filterTestament?: string; filterCategory?: string; filterStatus?: string } | null;
-    if (!state) return;
+    if (!state || handledNavKey.current === location.key) return;
+    if (!state.selectBook) handledNavKey.current = location.key;
 
     if (state.filterCategory) {
       window.history.replaceState({}, '');
@@ -145,6 +149,7 @@ export default function Tracker() {
     if (!book) return;
     window.history.replaceState({}, '');
     const t = setTimeout(() => {
+      handledNavKey.current = location.key;
       setOpenCategory(book.category);
       setSelectedBookName(book.name);
       setOpenedFromNav(true);

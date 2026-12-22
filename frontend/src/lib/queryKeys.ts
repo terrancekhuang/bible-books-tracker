@@ -13,5 +13,6 @@ export const queryKeys = {
   rhythm: (tzOffset: number) => ['rhythm', tzOffset] as const,
   // And for /api/history, which groups by the reader's local day.
   historyAll: () => ['history'] as const,
-  history: (tzOffset: number) => ['history', tzOffset] as const,
+  history: (tzOffset: number, cycle: number | null = null) => ['history', tzOffset, { cycle }] as const,
+  bookHistory: (tzOffset: number, book: string) => ['history', tzOffset, 'book', book] as const,
 } as const

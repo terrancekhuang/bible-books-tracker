@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react'
-import { chapterExamples, formatChapterRanges, passLabel, type Book } from '../lib/trackerLogic'
+import { chapterExamples, formatChapterRanges, type Book } from '../lib/trackerLogic'
 import SegmentedProgressBar from './SegmentedProgressBar'
 import { useTooltip } from '../lib/useTooltip'
 import ShortcutHint from './ShortcutHint'
@@ -32,12 +32,13 @@ interface TrackerEntryLineProps {
   /** First press arms an action, a second press of the same one commits it. */
   onAction: (action: BookAction) => void
   onCancel: () => void
+  onOpenHistory: () => void
 }
 
 export default function TrackerEntryLine({
   book, cloth, chaptersInput, onChaptersInputChange, inputRef, inputIsInvalid, invalidMessage,
   nothingNewToLog, alreadyReadMessage, newChapters, canSubmit, onSubmit, loggingChapters,
-  isOnline, armed, onAction, onCancel,
+  isOnline, armed, onAction, onCancel, onOpenHistory,
 }: TrackerEntryLineProps) {
   const isComplete = book.chapters_read >= book.num_chapters
   const read = book.chapters_read
@@ -178,23 +179,27 @@ export default function TrackerEntryLine({
           </div>
         </div>
       ) : (
-        <ActionButtons book={book} isOnline={isOnline} onAction={onAction} />
+        <ActionButtons book={book} isOnline={isOnline} onAction={onAction} onOpenHistory={onOpenHistory} />
       )}
     </div>
   )
 }
 
-/** Undo, Reset and Mark all. Its own component so the tooltips' state goes with it: arming an
+/** Undo, Reset, Mark all and the pass, which opens the book's history. Its own component so the tooltips' state goes with it: arming an
  *  action swaps this row out from under the cursor, before any mouseleave can close them. */
-function ActionButtons({ book, isOnline, onAction }: { book: Book; isOnline: boolean; onAction: (action: BookAction) => void }) {
+function ActionButtons({ book, isOnline, onAction, onOpenHistory }: { book: Book; isOnline: boolean; onAction: (action: BookAction) => void; onOpenHistory: () => void }) {
   const undoTooltip = useTooltip(<ShortcutHint action="Undo" keys={['U']} />)
   const resetTooltip = useTooltip(<ShortcutHint action="Reset" keys={['R']} />)
   const markAllTooltip = useTooltip(<ShortcutHint action="Mark all as read" keys={['A']} />)
-  const passTooltip = useTooltip(`Read-through ${book.pass_number} of ${book.name} this cycle. Reset started it over; earlier reads still count in your history and stats.`)
+  const pass = book.pass_number ?? 1
+  const passTooltip = useTooltip(<>
+    See {book.name} history
+    {pass > 1 && <><br />Read-through {pass} of {book.name} this cycle. Reset started it over; earlier reads still count in your history and stats.</>}
+  </>)
 
   return (
     <div className="flex flex-wrap gap-2" style={{ marginTop: 18 }}>
-      {(book.chapters_read > 0 || (book.pass_number ?? 1) > 1) && (
+      {(book.chapters_read > 0 || pass > 1) && (
           <button
             onClick={() => onAction('undo')}
             onMouseEnter={undoTooltip.onMouseEnter}
@@ -228,16 +233,16 @@ function ActionButtons({ book, isOnline, onAction }: { book: Book; isOnline: boo
           Mark all as read
         </button>
       )}
-      {passLabel(book.pass_number) && (
-        <span
-          className="vol-num"
-          onMouseEnter={passTooltip.onMouseEnter}
-          onMouseLeave={passTooltip.onMouseLeave}
-          style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 11, fontStyle: 'italic', color: 'rgba(35,31,26,0.55)', cursor: 'help' }}
-        >
-          {passLabel(book.pass_number)}
-        </span>
-      )}
+      <button
+        onClick={onOpenHistory}
+        onMouseEnter={passTooltip.onMouseEnter}
+        onMouseLeave={passTooltip.onMouseLeave}
+        aria-label={`Pass ${pass}, see ${book.name} history`}
+        className="vol-num text-xs py-1.5 pl-2"
+        style={{ marginLeft: 'auto', fontStyle: 'italic', color: 'rgba(35,31,26,0.7)' }}
+      >
+        <span style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>Pass {pass}</span> <span aria-hidden="true">›</span>
+      </button>
       {undoTooltip.tooltip}
       {resetTooltip.tooltip}
       {markAllTooltip.tooltip}

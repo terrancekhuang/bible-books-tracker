@@ -122,7 +122,7 @@ export default function Tracker() {
   // without this every books refetch (i.e. every log) would re-apply the Dashboard's request.
   const handledNavKey = useRef<string | null>(null);
   useEffect(() => {
-    const state = location.state as { selectBook?: string; filterTestament?: string; filterCategory?: string; filterStatus?: string } | null;
+    const state = location.state as { selectBook?: string; fromHistory?: boolean; filterTestament?: string; filterCategory?: string; filterStatus?: string } | null;
     if (!state || handledNavKey.current === location.key) return;
     if (!state.selectBook) handledNavKey.current = location.key;
 
@@ -154,7 +154,7 @@ export default function Tracker() {
       handledNavKey.current = location.key;
       setOpenCategory(book.category);
       setSelectedBookName(book.name);
-      setOpenedFromNav(true);
+      setOpenedFromNav(!state.fromHistory);
     }, 0)
     return () => clearTimeout(t)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,6 +185,12 @@ export default function Tracker() {
     setJustLogged({ book: selectedBook.name, chapters: logged });
     fillTimer.current = window.setTimeout(() => setJustLogged(null), FILL_MS);
     await submit(selectedBook, logged);
+  };
+
+  // Leaves the book in this page's own history entry first, so Back reopens it.
+  const openHistory = (name: string) => {
+    navigate(location.pathname, { replace: true, state: { selectBook: name, fromHistory: true } });
+    navigate(`/history?book=${encodeURIComponent(name)}`, { state: { fromTracker: true } });
   };
 
   // Undo, Reset and Mark all each take two presses: the first arms the confirm strip, the
@@ -429,6 +435,7 @@ export default function Tracker() {
                 armed={confirm.armed}
                 onAction={handleBookAction}
                 onCancel={confirm.cancel}
+                onOpenHistory={() => openHistory(selectedBook.name)}
               />
             )}
           />

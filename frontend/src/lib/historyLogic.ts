@@ -1,3 +1,5 @@
+import type { ActivityDay } from '../components/ActivityHeatmap'
+
 /** One local day from `/api/history`: its books in logged order, chapters ascending. */
 export interface HistoryDay {
   date: string
@@ -10,6 +12,18 @@ export interface HistoryPage {
   days: HistoryDay[]
   /** Pass back as `before` for the next page; null once the first chapter is loaded. */
   next_before: string | null
+  /** Every book read in any cycle, in Bible order. */
+  books: string[]
+  /** Chapters per day behind every page, oldest first. */
+  activity: ActivityDay[]
+}
+
+/** One pass of one cycle through a book, from `/api/history?book=`. Days newest first. */
+export interface ReadThrough {
+  cycle: number
+  pass: number
+  chapters: number
+  days: { date: string; chapters: number[] }[]
 }
 
 export interface HistoryMonth {
@@ -55,6 +69,21 @@ export function groupByMonth(days: HistoryDay[]): HistoryMonth[] {
     month.days.push(day)
   }
   return months
+}
+
+/** A book's chapters per day across its read-throughs, oldest first like `HistoryPage.activity`. */
+export function bookActivity(readThroughs: ReadThrough[]): ActivityDay[] {
+  const byDay = new Map<string, number>()
+  for (const { date, chapters } of readThroughs.flatMap(r => r.days)) {
+    byDay.set(date, (byDay.get(date) ?? 0) + chapters.length)
+  }
+  return [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([logged_at, chapters]) => ({ logged_at, chapters }))
+}
+
+/** "Dec 3 – 9, 2026", or just the one date when both ends match. */
+export function formatDateRange(first: string, last: string): string {
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    .formatRange(parseLocalDate(first), parseLocalDate(last))
 }
 
 export function plural(n: number, word: string): string {

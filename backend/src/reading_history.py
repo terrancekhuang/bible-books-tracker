@@ -22,6 +22,12 @@ from db import db_cursor
 # can then appear as many times as a query needs it without any positional bookkeeping.
 LOCAL_TS = "((logged_at AT TIME ZONE 'UTC') + INTERVAL '1 minute' * %(tz)s)"
 
+# Narrows chapter_progress to one of the user's cycles by number, or leaves it whole when
+# `cycle` is None. Consumes the named parameters `user` and `cycle`.
+IN_CYCLE = """(%(cycle)s::numeric IS NULL OR cycle_id IN (
+    SELECT cycle_id FROM reading_cycles
+    WHERE user_id = %(user)s AND cycle_number = %(cycle)s::numeric))"""
+
 RECENT_WINDOW_DAYS = 90
 
 # Rhythm-only: a burst of submissions with no gap over SESSION_GAP_SECONDS between them is
@@ -74,14 +80,14 @@ BULK_SESSION_CTE = f"""
 
 # ── Activity ──────────────────────────────────────────────────────────────────
 
-def _activity(cur, user_id: int, tz_offset: int) -> list[dict]:
+def _activity(cur, user_id: int, tz_offset: int, cycle: int | None = None) -> list[dict]:
     cur.execute(f"""
         SELECT {LOCAL_TS}::date AS local_date, COUNT(*) AS chapters
         FROM chapter_progress
-        WHERE user_id = %(user)s
+        WHERE user_id = %(user)s AND {IN_CYCLE}
         GROUP BY local_date
         ORDER BY local_date
-    """, {'tz': tz_offset, 'user': user_id})
+    """, {'tz': tz_offset, 'user': user_id, 'cycle': cycle})
     return [
         {'logged_at': r['local_date'].isoformat(), 'chapters': r['chapters']}
         for r in cur.fetchall()
@@ -311,8 +317,9 @@ def rhythm(user_id: int, tz_offset: int) -> dict:
 HISTORY_PAGE_DAYS = 30
 
 
-def _history(cur, user_id: int, tz_offset: int, before: date | None) -> dict:
-    params = {'tz': tz_offset, 'user': user_id, 'before': before, 'page': HISTORY_PAGE_DAYS}
+def _history(cur, user_id: int, tz_offset: int, before: date | None, cycle: int | None) -> dict:
+    params = {'tz': tz_offset, 'user': user_id, 'before': before, 'cycle': cycle,
+              'page': HISTORY_PAGE_DAYS}
     before_clause = f"(%(before)s::date IS NULL OR {LOCAL_TS}::date < %(before)s::date)"
 
     # The month holding the page's oldest day. None when fewer days than a page remain,
@@ -321,7 +328,7 @@ def _history(cur, user_id: int, tz_offset: int, before: date | None) -> dict:
         SELECT DATE_TRUNC('month', d)::date AS floor FROM (
             SELECT DISTINCT {LOCAL_TS}::date AS d
             FROM chapter_progress
-            WHERE user_id = %(user)s AND {before_clause}
+            WHERE user_id = %(user)s AND {IN_CYCLE} AND {before_clause}
         ) days
         ORDER BY d DESC OFFSET %(page)s - 1 LIMIT 1
     """, params)
@@ -333,7 +340,7 @@ def _history(cur, user_id: int, tz_offset: int, before: date | None) -> dict:
                ARRAY_AGG(DISTINCT cp.chapter_number ORDER BY cp.chapter_number) AS chapter_list
         FROM chapter_progress cp
         JOIN bible_books b ON b.book_id = cp.book_id
-        WHERE cp.user_id = %(user)s AND {before_clause}
+        WHERE cp.user_id = %(user)s AND {IN_CYCLE} AND {before_clause}
           AND (%(floor)s::date IS NULL OR {LOCAL_TS}::date >= %(floor)s::date)
         GROUP BY day, b.name, cp.pass_number
         ORDER BY day DESC, MIN(cp.logged_at)
@@ -352,24 +359,65 @@ def _history(cur, user_id: int, tz_offset: int, before: date | None) -> dict:
     if params['floor']:
         cur.execute(f"""
             SELECT 1 FROM chapter_progress
-            WHERE user_id = %(user)s AND {LOCAL_TS}::date < %(floor)s::date LIMIT 1
+            WHERE user_id = %(user)s AND {IN_CYCLE} AND {LOCAL_TS}::date < %(floor)s::date LIMIT 1
         """, params)
         if cur.fetchone():
             next_before = params['floor'].isoformat()
 
-    return {'days': days, 'next_before': next_before}
+    cur.execute("""
+        SELECT name FROM bible_books
+        WHERE book_id IN (SELECT book_id FROM chapter_progress WHERE user_id = %(user)s)
+        ORDER BY book_id
+    """, params)
+    books = [r['name'] for r in cur.fetchall()]
+
+    return {'days': days, 'next_before': next_before, 'books': books,
+            'activity': _activity(cur, user_id, tz_offset, cycle)}
 
 
-def history(user_id: int, tz_offset: int, before: date | None = None) -> dict:
+def history(user_id: int, tz_offset: int, before: date | None = None, cycle: int | None = None) -> dict:
     """Every logged chapter, newest local day first, one page of whole months at a time.
 
     Each day lists its books in the order they were first logged that day, each with its
     distinct chapters ascending and the pass they were read in — a book read twice in a
     day (reset in between) appears once per pass. `chapters` counts rows, like stats and activity do.
     Pass a page's `next_before` back as `before` for the next one; it's None on the last.
+    `books` names every book read in any cycle, in Bible order, whatever the page.
+    `activity` is the chapters per day behind every page. `cycle` narrows days and activity to
+    that cycle number, but not `books`.
     """
     with db_cursor() as (_conn, cur):
-        return _history(cur, user_id, tz_offset, before)
+        return _history(cur, user_id, tz_offset, before, cycle)
+
+
+def book_history(user_id: int, tz_offset: int, book: str) -> dict:
+    """One book's whole history as read-throughs: each pass of each cycle, newest first.
+
+    Each read-through lists its local days newest first with that day's chapters ascending.
+    A day split by a reset appears under both passes. A book never read has none.
+    """
+    with db_cursor() as (_conn, cur):
+        cur.execute(f"""
+            SELECT rc.cycle_number, cp.pass_number, {LOCAL_TS}::date AS day,
+                   ARRAY_AGG(cp.chapter_number ORDER BY cp.chapter_number) AS chapter_list
+            FROM chapter_progress cp
+            JOIN bible_books b ON b.book_id = cp.book_id
+            JOIN reading_cycles rc ON rc.cycle_id = cp.cycle_id
+            WHERE cp.user_id = %(user)s AND b.name = %(book)s
+            GROUP BY rc.cycle_number, cp.pass_number, day
+            ORDER BY rc.cycle_number DESC, cp.pass_number DESC, day DESC
+        """, {'tz': tz_offset, 'user': user_id, 'book': book})
+        rows = cur.fetchall()
+
+    read_throughs: list[dict] = []
+    for r in rows:
+        last = read_throughs[-1] if read_throughs else None
+        if not last or (last['cycle'], last['pass']) != (r['cycle_number'], r['pass_number']):
+            last = {'cycle': r['cycle_number'], 'pass': r['pass_number'], 'chapters': 0, 'days': []}
+            read_throughs.append(last)
+        last['chapters'] += len(r['chapter_list'])
+        last['days'].append({'date': r['day'].isoformat(), 'chapters': r['chapter_list']})
+    return {'read_throughs': read_throughs}
 
 
 # ── Composite ─────────────────────────────────────────────────────────────────

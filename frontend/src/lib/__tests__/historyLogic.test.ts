@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { calendarCells, formatChapters, groupByMonth, parseLocalDate, shiftMonth } from '../historyLogic'
+import { bookActivity, calendarCells, formatChapters, formatDateRange, groupByMonth, parseLocalDate, shiftMonth } from '../historyLogic'
 
 describe('formatChapters', () => {
   it('collapses runs and lists the rest', () => {
@@ -26,6 +26,25 @@ describe('groupByMonth', () => {
       ['October 2026', 4, 2],
       ['September 2026', 2, 1],
     ])
+  })
+})
+
+describe('bookActivity', () => {
+  it('merges a day split across read-throughs and runs oldest first', () => {
+    expect(bookActivity([
+      { cycle: 2, pass: 2, chapters: 1, days: [{ date: '2026-10-05', chapters: [1] }] },
+      { cycle: 2, pass: 1, chapters: 3, days: [{ date: '2026-10-05', chapters: [3] }, { date: '2026-10-04', chapters: [1, 2] }] },
+    ])).toEqual([{ logged_at: '2026-10-04', chapters: 2 }, { logged_at: '2026-10-05', chapters: 2 }])
+  })
+})
+
+describe('formatDateRange', () => {
+  it('shares what both ends have in common', () => {
+    // ICU pads the dash with thin spaces; which ones varies by version.
+    const range = (a: string, b: string) => formatDateRange(a, b).replace(/\s/g, ' ')
+    expect(range('2026-12-03', '2026-12-09')).toBe('Dec 3 – 9, 2026')
+    expect(range('2025-12-03', '2026-01-09')).toBe('Dec 3, 2025 – Jan 9, 2026')
+    expect(range('2026-12-03', '2026-12-03')).toBe('Dec 3, 2026')
   })
 })
 

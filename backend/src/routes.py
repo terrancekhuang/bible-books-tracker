@@ -512,12 +512,15 @@ def get_rhythm():
 @app.route('/api/history', methods=['GET'])
 @jwt_required(optional=True)
 def get_history():
+    book = request.args.get('book')
+    if book:
+        return jsonify(reading_history.book_history(_user_id(), _tz_offset(), book))
     before = request.args.get('before')
     try:
         before = date.fromisoformat(before) if before else None
     except ValueError:
         return jsonify({'error': 'before must be YYYY-MM-DD'}), 400
-    return jsonify(reading_history.history(_user_id(), _tz_offset(), before))
+    return jsonify(reading_history.history(_user_id(), _tz_offset(), before, request.args.get('cycle', type=int)))
 
 
 @app.route('/api/dashboard', methods=['GET'])

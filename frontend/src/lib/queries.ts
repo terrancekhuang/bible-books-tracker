@@ -5,7 +5,7 @@ import { fetchJson, UnauthorizedError } from './api'
 import { queryKeys } from './queryKeys'
 import type { Book, Stats } from './trackerLogic'
 import type { RhythmData } from './rhythmLogic'
-import type { HistoryPage } from './historyLogic'
+import type { HistoryPage, ReadThrough } from './historyLogic'
 import type { ActivityDay } from '../components/ActivityHeatmap'
 
 /** The nav-bar slice of a user — all `/api/dashboard` embeds, and all NavBar needs. */
@@ -120,16 +120,28 @@ export function useRhythmQuery() {
 
 /**
  * Every logged chapter by local day, a page of whole months at a time. Profile's Recent
- * Reading reads the first page of the same cache the History page pages through.
+ * Reading reads the first page of the same cache the History page pages through. `cycle` narrows it to one cycle number.
  */
-export function useHistoryQuery() {
+export function useHistoryQuery(cycle: number | null = null) {
   const { logout } = useAuth()
   const tzOffset = useTzOffset()
   return useInfiniteQuery({
-    queryKey: queryKeys.history(tzOffset),
+    queryKey: queryKeys.history(tzOffset, cycle),
     queryFn: ({ pageParam }) => getJson<HistoryPage>(
-      `/api/history?tz_offset=${tzOffset}${pageParam ? `&before=${pageParam}` : ''}`, logout),
+      `/api/history?tz_offset=${tzOffset}${pageParam ? `&before=${pageParam}` : ''}${cycle ? `&cycle=${cycle}` : ''}`, logout),
     initialPageParam: null as string | null,
     getNextPageParam: last => last.next_before,
+  })
+}
+
+/** One book's whole history, grouped by read-through. Idle until a book is chosen. */
+export function useBookHistoryQuery(book: string | null) {
+  const { logout } = useAuth()
+  const tzOffset = useTzOffset()
+  return useQuery({
+    queryKey: queryKeys.bookHistory(tzOffset, book ?? ''),
+    queryFn: () => getJson<{ read_throughs: ReadThrough[] }>(
+      `/api/history?tz_offset=${tzOffset}&book=${encodeURIComponent(book!)}`, logout),
+    enabled: !!book,
   })
 }

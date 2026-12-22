@@ -285,7 +285,9 @@ class TestHistory:
 
         page = reading_history.history(user_id, 0)
 
-        assert page == {'next_before': None, 'days': [
+        assert page == {'next_before': None, 'books': ['Genesis', 'Psalms', 'John'], 'activity': [
+            {'logged_at': '2024-03-04', 'chapters': 1}, {'logged_at': '2024-03-05', 'chapters': 3},
+        ], 'days': [
             {'date': '2024-03-05', 'chapters': 3, 'books': [
                 {'book': 'John', 'chapters': [4, 5], 'pass': 1},
                 {'book': 'Psalms', 'chapters': [23], 'pass': 1},
@@ -315,5 +317,57 @@ class TestHistory:
         assert [d['date'] for d in second['days']] == ['2024-01-10']
         assert second['next_before'] is None
 
+    def test_cycle_narrows_days_paging_and_activity(self, test_user, seed_chapter, monkeypatch):
+        user_id, _ = test_user
+        monkeypatch.setattr(reading_history, 'HISTORY_PAGE_DAYS', 1)
+        seed_chapter(_noon(2024, 1, 1), chapter=1)
+        seed_chapter(_noon(2024, 3, 5), chapter=2)  # the same day as cycle 2's
+        seed_chapter(_noon(2024, 3, 5), chapter=1, book_id=2, cycle=2)
+
+        page = reading_history.history(user_id, 0, cycle=2)
+        assert page == {
+            'days': [{'date': '2024-03-05', 'chapters': 1, 'books': [{'book': 'Exodus', 'chapters': [1], 'pass': 1}]}],
+            'next_before': None,  # January is cycle 1's
+            'books': ['Genesis', 'Exodus'],
+            'activity': [{'logged_at': '2024-03-05', 'chapters': 1}],
+        }
+        assert reading_history.history(user_id, 0, cycle=1)['next_before'] == '2024-03-01'
+        assert reading_history.history(user_id, 0, cycle=9)['days'] == []
+
     def test_a_visitor_has_no_history(self):
-        assert reading_history.history(None, 0) == {'days': [], 'next_before': None}
+        assert reading_history.history(None, 0) == {'days': [], 'next_before': None, 'books': [], 'activity': []}
+
+
+class TestBookHistory:
+    def test_groups_by_cycle_and_pass_newest_first(self, test_user, seed_chapter):
+        user_id, _ = test_user
+        seed_chapter(_noon(2023, 1, 1), chapter=1)
+        seed_chapter(_noon(2024, 3, 4), chapter=2, cycle=2)
+        seed_chapter(_noon(2024, 3, 4), chapter=1, cycle=2)
+        seed_chapter(_noon(2024, 3, 5), chapter=3, cycle=2)
+        # Reset the same day: March 5 belongs to both passes.
+        seed_chapter(_noon(2024, 3, 5, 13), chapter=1, cycle=2, pass_number=2)
+        seed_chapter(_noon(2024, 3, 6), chapter=1, book_id=2, cycle=2)  # Exodus stays out
+
+        assert reading_history.book_history(user_id, 0, 'Genesis') == {'read_throughs': [
+            {'cycle': 2, 'pass': 2, 'chapters': 1, 'days': [{'date': '2024-03-05', 'chapters': [1]}]},
+            {'cycle': 2, 'pass': 1, 'chapters': 3, 'days': [
+                {'date': '2024-03-05', 'chapters': [3]},
+                {'date': '2024-03-04', 'chapters': [1, 2]},
+            ]},
+            {'cycle': 1, 'pass': 1, 'chapters': 1, 'days': [{'date': '2023-01-01', 'chapters': [1]}]},
+        ]}
+
+    def test_day_follows_tz_offset(self, test_user, seed_chapter):
+        user_id, _ = test_user
+        seed_chapter(_noon(2024, 3, 5, 23), chapter=1)
+
+        [read] = reading_history.book_history(user_id, 60, 'Genesis')['read_throughs']
+        assert read['days'][0]['date'] == '2024-03-06'
+
+    def test_unread_unknown_and_other_readers_books_are_empty(self, test_user, seed_chapter):
+        user_id, _ = test_user
+        seed_chapter(_noon(2024, 3, 5), chapter=1)
+
+        for reader, book in [(user_id, 'Exodus'), (user_id, 'Nope'), (None, 'Genesis'), (-1, 'Genesis')]:
+            assert reading_history.book_history(reader, 0, book) == {'read_throughs': []}

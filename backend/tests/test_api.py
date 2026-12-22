@@ -666,7 +666,22 @@ class TestHistory:
     def test_visitor_gets_an_empty_history(self, client):
         resp = client.get('/api/history')
         assert resp.status_code == 200
-        assert resp.get_json() == {'days': [], 'next_before': None}
+        assert resp.get_json() == {'days': [], 'next_before': None, 'books': [], 'activity': []}
+
+    def test_cycle_narrows_and_a_malformed_one_is_ignored(self, client, auth_headers, seed_chapter):
+        seed_chapter(datetime(2024, 3, 5, 12, tzinfo=timezone.utc), chapter=1)
+
+        def days(cycle):
+            return len(client.get(f'/api/history?cycle={cycle}', headers=auth_headers).get_json()['days'])
+        assert [days(1), days(2), days('nope'), days('9' * 30)] == [1, 0, 1, 0]
+
+    def test_book_narrows_to_its_read_throughs(self, client, auth_headers, seed_chapter):
+        seed_chapter(datetime(2024, 3, 5, 12, tzinfo=timezone.utc), chapter=1)
+
+        assert client.get('/api/history?book=Genesis', headers=auth_headers).get_json() == {'read_throughs': [
+            {'cycle': 1, 'pass': 1, 'chapters': 1, 'days': [{'date': '2024-03-05', 'chapters': [1]}]},
+        ]}
+        assert client.get('/api/history?book=Genesis').get_json() == {'read_throughs': []}
 
 
 # ── Your data ─────────────────────────────────────────────────────────────────

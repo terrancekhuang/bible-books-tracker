@@ -1,94 +1,116 @@
 # Bible Books Tracker
 
-Track your progress through all 66 books of the Bible — chapters read, reading streaks, activity history, and more.
+Track your reading through all 66 books of the Bible, chapter by chapter: streaks, an activity
+heatmap, reading history and repeat read-throughs. Works offline as an installable PWA, and
+without an account until you want one.
 
-**Live → [https://bible.terrancehuang.dev/](https://bible.terrancehuang.dev/)**
+**Live: [bible.terrancehuang.dev](https://bible.terrancehuang.dev/)**
 
----
+**Stack:** React 19, TypeScript, Vite, Tailwind CSS v4 · Flask, psycopg2 · PostgreSQL 17 ·
+Docker, nginx, Terraform (Hetzner + Cloudflare), GitHub Actions
 
-## Features
+## Run it locally
 
-- **Chapter-level progress** — log individual chapters per book; segmented progress bars show exactly what's been read
-- **Activity heatmap** — GitHub-style calendar showing a full year of reading activity
-- **Streaks & stats** — current streak, best streak, daily/weekly totals, and per-cycle summaries
-- **Multiple reading cycles** — track each time through the Bible separately
-- **Filter & sort** — filter by Testament, category, or status; sort by name, progress, or completion
-- **Offline / PWA** — installable as a standalone app; chapter logs queue in IndexedDB and sync when back online
-- **Keyboard navigation** — arrow keys / vim binds for the book grid, with shortcuts for common actions
+You need Node 20.19+, Python 3.11+, Docker and `make`.
 
----
+1. Create `.env` in the repo root:
 
-## Tech Stack
+   ```bash
+   JWT_SECRET_KEY=...            # openssl rand -hex 32
+   GOOGLE_CLIENT_ID=...          # only needed for Google sign-in
+   VITE_GOOGLE_CLIENT_ID=...     # same value; Vite embeds it in the frontend
+   DATABASE_URL=postgresql://postgres:pass@localhost:5432/bible-books-tracker
+   ```
 
-| Layer      | Stack                                                |
-| ---------- | ---------------------------------------------------- |
-| Frontend   | React 19, TypeScript, Vite, Tailwind CSS v4, DaisyUI |
-| Auth       | Google OAuth 2.0 + JWT                               |
-| Backend    | Python Flask, psycopg2, gunicorn                     |
-| Database   | PostgreSQL 17                                        |
-| Dev infra  | Docker Compose                                       |
-| Production | Hetzner Cloud VM, Docker, nginx, Let's Encrypt       |
-| CI/CD      | GitHub Actions (test gate, then rsync + SSH deploy on master)|
-| Infra-as-code | Terraform                                         |
+   Guest mode works without Google. For sign-in, create an OAuth **web** client in the
+   [Google Cloud console](https://console.cloud.google.com/apis/credentials) with
+   `http://localhost` and `http://localhost:5173` as authorized JavaScript origins.
 
----
+2. Install and start:
 
-## Getting Started
+   ```bash
+   make install
+   make db      # Postgres on :5432; skipped if something is already listening there
+   make dev     # Flask on :5001, Vite on http://localhost:5173
+   ```
 
-### 1. Database
+The backend applies `schema.sql`, including the 66 books, each time it starts in development.
+
+Before pushing, run `make lint build test`. The backend tests need Postgres running.
+`make help` lists every target.
+
+## Find your way around
+
+| Path | What's there |
+| --- | --- |
+| `frontend/src/` | Pages and `components/`; `lib/` holds data fetching, mutations, auth and the offline queue |
+| `backend/src/routes.py` | Every API endpoint |
+| `backend/src/reading_history.py` | Streaks, activity and reading rhythm |
+| `backend/src/schema.sql` | Schema, seed data and migrations |
+| `infra/`, `nginx/`, `scripts/` | Terraform, the host nginx config, database backup and restore |
+
+The frontend's config files (`package.json`, `vite.config.ts`, `index.html`) are in the repo root.
+
+Worth knowing before you change things:
+
+- **`chapter_progress` is the only record of reading.** The book grid, streaks and history all
+  derive from it. Starting a book over adds a new *pass* in `book_passes` and deletes nothing.
+- **Guests are real users** with a null `google_id`. Signing in with Google keeps their progress.
+- **Local dates go through `reading_history.LOCAL_TS`.** Timestamps are stored with a time zone
+  and clients send `tz_offset`; reuse that fragment instead of writing your own conversion.
+- **Migrations are statements in `schema.sql`** that must be safe to run repeatedly.
+  Deploys don't apply them (see below).
+
+## Deploy your own
+
+Production is one Hetzner VM running `docker-compose.prod.yml` behind host nginx, with Cloudflare
+in front. Every push to `master` that passes CI deploys to it.
+
+1. **Replace the values tied to this deployment:** the domain in `nginx/bible-tracker.conf` and
+   `SERVER` in the `Makefile`.
+2. **Create `.env.production`** with the variables above, changing the database host to `db`, plus:
+
+   ```bash
+   POSTGRES_PASSWORD=...         # same password as in DATABASE_URL
+   BACKUP_S3_ACCESS_KEY=...      # Cloudflare R2 API token, Object Read & Write
+   BACKUP_S3_SECRET_KEY=...
+   BACKUP_S3_ENDPOINT=https://<cloudflare-account-id>.r2.cloudflarestorage.com
+   BACKUP_S3_BUCKET=bible-books-tracker-db-backups
+   ```
+
+3. **Create the server.** This also uploads `.env.production` and schedules daily backups to R2.
+
+   ```bash
+   cd infra
+   cp terraform.tfvars.example terraform.tfvars   # fill in your tokens
+   terraform init && terraform apply
+   ```
+
+4. **Point your domain at the `server_ip` output** through Cloudflare with the proxy on. The
+   firewall only accepts web traffic from Cloudflare. Add the domain to your Google OAuth origins.
+5. **Add GitHub Actions secrets:** `SERVER_IP`, `SERVER_USER` (`root`) and `SSH_PRIVATE_KEY` (the
+   contents of `infra/deploy_key`). Then push to `master`.
+6. **Set up nginx once, on the server.** Deploys reload nginx but don't install its config, so
+   repeat the `cp` and reload if you change it.
+
+   ```bash
+   certbot certonly --nginx -d your.domain
+   cp /srv/apps/bible-books-tracker/nginx/bible-tracker.conf /etc/nginx/sites-enabled/
+   nginx -t && systemctl reload nginx
+   ```
+
+   Then set Cloudflare's SSL mode to Full (strict).
+
+**After changing `schema.sql`**, apply it on the server:
 
 ```bash
-docker compose up -d   # PostgreSQL on port 5432; schema + seed data load automatically
+cd /srv/apps/bible-books-tracker
+docker exec -i app-db-1 psql -U postgres -d bible-books-tracker < backend/src/schema.sql
 ```
 
-### 2. Backend
-
-```bash
-python backend/src/routes.py   # Flask on port 5001
-```
-
-### 3. Frontend
-
-```bash
-npm install
-npm run dev   # Vite dev server on http://localhost:3000
-```
-
-Vite proxies `/api/*` and `/auth/*` to `http://localhost:5001` automatically.
-
----
-
-## Environment Variables
-
-**`.env` (repo root):**
-```
-GOOGLE_CLIENT_ID=...
-JWT_SECRET_KEY=...
-DATABASE_URL=postgresql://postgres:pass@localhost:5432/bible-books-tracker
-```
-
-**`frontend/.env`:**
-```
-VITE_GOOGLE_CLIENT_ID=...   # same value as GOOGLE_CLIENT_ID
-```
-
----
-
-## API Reference
-
-| Method | Path                 | Description                                         |
-| ------ | -------------------- | --------------------------------------------------- |
-| `POST` | `/auth/google`       | Verify Google OAuth token, create/return user       |
-| `GET`  | `/auth/me`           | Current user profile (JWT required)                 |
-| `GET`  | `/api/books`         | All 66 books with chapter progress for active cycle |
-| `POST` | `/api/progress`      | Log chapters read `{ book_name, chapters }`         |
-| `POST` | `/api/progress/undo` | Undo the last log entry for a book                  |
-| `GET`  | `/api/cycles`        | All reading cycles with aggregate stats             |
-| `POST` | `/api/cycles`        | Create a new reading cycle                          |
-| `GET`  | `/api/dashboard`     | Streaks, totals, heatmap activity and weekly goal   |
-
----
+**To restore a backup**, run `scripts/restore.sh` on the server. It lists the available backups and
+asks before overwriting anything.
 
 ## License
 
-MIT
+[MIT](LICENSE)

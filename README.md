@@ -66,8 +66,7 @@ Worth knowing before you change things:
 Production is one Hetzner VM running `docker-compose.prod.yml` behind host nginx, with Cloudflare
 in front. Every push to `master` that passes CI deploys to it.
 
-1. **Replace the values tied to this deployment:** the domain in `nginx/bible-tracker.conf` and
-   `SERVER` in the `Makefile`.
+1. **Replace the domain** in `nginx/bible-tracker.conf` with yours.
 2. **Create `.env.production`** with the variables above, changing the database host to `db`, plus:
 
    ```bash

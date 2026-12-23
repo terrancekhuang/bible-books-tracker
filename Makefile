@@ -1,7 +1,7 @@
 VENV        := backend/.venv
 PYTHON      := $(VENV)/bin/python
 PIP         := $(VENV)/bin/pip
-SERVER      ?= root@<server-ip>
+SERVER      ?= root@$(shell terraform -chdir=infra output -raw server_ip)
 
 .DEFAULT_GOAL := help
 .PHONY: all install install-frontend install-backend dev dev-frontend dev-backend \

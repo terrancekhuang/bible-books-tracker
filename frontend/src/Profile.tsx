@@ -6,7 +6,8 @@ import { api } from './lib/api'
 import { useCurrentUserQuery, useCyclesQuery, useDashboardQuery, useHistoryQuery } from './lib/queries'
 import { useCreateCycle } from './lib/useCycleMutations'
 import { useUpdateWeeklyGoal } from './lib/useDashboardMutations'
-import { TOTAL_BOOKS, TOTAL_CHAPTERS } from './lib/trackerLogic'
+import { TOTAL_CHAPTERS } from './lib/trackerLogic'
+import { plural } from './lib/historyLogic'
 import { getAchievements } from './lib/achievements'
 import { BookOpenIcon, TrophyIcon, StarIcon, TargetIcon, PencilIcon, UserIcon } from './components/Icons'
 import AchievementMedallion from './components/AchievementMedallion'
@@ -24,7 +25,6 @@ import { GILT } from './lib/volumesTokens'
 const primaryText = 'var(--color-ink)'
 const dimText = 'rgba(35,31,26,0.55)'
 const bodyText = 'rgba(35,31,26,0.78)'
-const trackBg = 'rgba(35,31,26,0.1)'
 
 const LEAF_STYLE: CSSProperties = {
   padding: 'clamp(24px, 4vw, 52px)',
@@ -61,7 +61,6 @@ export default function Profile() {
 
   const cycles = rawCycles ?? []
   const currentCycle = cycles.length > 0 ? cycles[cycles.length - 1] : null
-  const pastCycles = cycles.slice(0, -1)
 
   const weeklyGoal = dashboard?.weekly_goal ?? 7
   const startEditingGoal = () => { setGoalInput(String(weeklyGoal)); setGoalError(null); setEditingGoal(true) }
@@ -314,30 +313,31 @@ export default function Profile() {
 
           <LeafDivider />
 
-          {/* Current cycle */}
-          {currentCycle && (() => {
-            const cyclePct = Math.round((currentCycle.chapters_read / TOTAL_CHAPTERS) * 100)
-            return (
-              <div style={fadeUp(170)}>
-                <LeafSectionLabel>
-                  Current Cycle — <span style={{ color: 'var(--color-gilt)' }}>#{currentCycle.cycle_number}</span>
-                </LeafSectionLabel>
-                <div className="flex justify-between text-sm mb-1.5">
-                  <span style={{ color: dimText }}>Chapters</span>
-                  <span className="font-medium" style={{ color: primaryText }}>
-                    {currentCycle.chapters_read} / {TOTAL_CHAPTERS}
-                  </span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden mb-3" style={{ background: trackBg }}>
-                  <div className="h-full rounded-full transition-all" style={{ width: `${cyclePct}%`, background: GILT }} />
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
-                  <span style={{ color: dimText }}>{cyclePct}% complete</span>
-                  <span style={{ color: dimText }}>{currentCycle.books_complete} / {TOTAL_BOOKS} books</span>
-                </div>
+          {/* Cycle history — the current cycle is the last row */}
+          <div style={fadeUp(170)}>
+            <LeafSectionLabel>Cycle History</LeafSectionLabel>
+            {cycles.length > 0 ? (
+              <div>
+                {cycles.map(cycle => {
+                  const pct = Math.round((cycle.chapters_read / TOTAL_CHAPTERS) * 100)
+                  return (
+                    <DashboardEntryRow
+                      key={cycle.cycle_id}
+                      label={`Cycle ${cycle.cycle_number}`}
+                      detail={cycle === currentCycle ? 'Current' : undefined}
+                      trailing={`${pct}% · ${plural(cycle.chapters_read, 'chapter')} · ${plural(cycle.books_complete, 'book')}`}
+                      progress={pct / 100}
+                      ruleColor={GILT}
+                    />
+                  )
+                })}
               </div>
-            )
-          })()}
+            ) : rawCycles && (
+              <p className="text-sm text-center py-4" style={{ color: dimText }}>
+                No cycles yet. Log a chapter to begin your first.
+              </p>
+            )}
+          </div>
 
           <LeafDivider />
 
@@ -356,33 +356,6 @@ export default function Profile() {
             >
               Start New Cycle
             </button>
-          </div>
-
-          <LeafDivider />
-
-          {/* Cycle history */}
-          <div style={fadeUp(230)}>
-            <LeafSectionLabel>Cycle History</LeafSectionLabel>
-            {pastCycles.length > 0 ? (
-              <div>
-                {pastCycles.map(cycle => {
-                  const pct = Math.round((cycle.chapters_read / TOTAL_CHAPTERS) * 100)
-                  return (
-                    <DashboardEntryRow
-                      key={cycle.cycle_id}
-                      label={`Cycle ${cycle.cycle_number}`}
-                      trailing={`${pct}% · ${cycle.chapters_read} ch · ${cycle.books_complete} bks`}
-                      progress={pct / 100}
-                      ruleColor={GILT}
-                    />
-                  )
-                })}
-              </div>
-            ) : (
-              <p className="text-sm text-center py-4" style={{ color: dimText }}>
-                No earlier cycles yet — complete this one to start your history.
-              </p>
-            )}
           </div>
 
           {/* Your data — a visitor has none yet */}

@@ -36,7 +36,8 @@ export default function DashboardEntryRow({ label, detail, icon, trailing, progr
         cursor: onClick ? 'pointer' : 'default',
       }}
     >
-      <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+      {/* Wraps so a long trailing figure drops to its own line on a narrow phone. */}
+      <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
         {icon && <span style={{ flexShrink: 0, color: 'rgba(35,31,26,0.55)' }}>{icon}</span>}
         <span className="vol-num" style={{ fontSize: 15, fontWeight: 500, color: 'var(--color-ink)' }}>
           {label}
@@ -54,7 +55,7 @@ export default function DashboardEntryRow({ label, detail, icon, trailing, progr
             backgroundSize: '6px 100%',
           }}
         />
-        <span className="vol-num" style={{ fontSize: 13, color: 'rgba(35,31,26,0.78)', whiteSpace: 'nowrap' }}>
+        <span className="vol-num" style={{ marginLeft: 'auto', fontSize: 13, color: 'rgba(35,31,26,0.78)', whiteSpace: 'nowrap' }}>
           {trailing}
         </span>
       </span>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { useBooksQuery } from '../lib/queries'
+import { XIcon } from './Icons'
 
 const DISMISSED_KEY = 'signin_nudge_dismissed_at'
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
@@ -51,7 +52,7 @@ export default function SignInNudge() {
           className="px-1.5 py-1"
           style={{ color: 'rgba(242,236,221,0.6)' }}
         >
-          ✕
+          <XIcon size={14} aria-hidden="true" />
         </button>
       </span>
     </div>

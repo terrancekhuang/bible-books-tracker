@@ -90,7 +90,7 @@ export default function NavBar({ pictureUrl, userName }: NavBarProps) {
                 className="flex-1 flex flex-col items-center gap-0.5 py-2.5 transition-colors"
                 style={{ color: isActive ? 'var(--color-gilt)' : MUTED_LEAF }}
               >
-                <Icon size={20} />
+                <Icon size={22} weight={isActive ? 'fill' : 'regular'} />
                 <span className="text-[10px] font-medium" style={{ letterSpacing: '0.05em' }}>{label}</span>
               </Link>
             )

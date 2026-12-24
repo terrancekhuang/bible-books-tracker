@@ -26,7 +26,7 @@ export default function MarkReadButton({ bookName, chapter, disabled, onMark }: 
         className="flex items-center justify-center rounded-full transition-colors hover:opacity-80 disabled:opacity-40"
         style={{ width: 32, height: 32, flexShrink: 0, color: 'var(--color-ink)', border: '1px solid rgba(35,31,26,0.25)', background: 'transparent' }}
       >
-        <CheckCircleIcon size={16} />
+        <CheckCircleIcon size={18} />
       </button>
       {tooltip.tooltip}
     </>

@@ -3,6 +3,7 @@ import { chapterExamples, formatChapterRanges, type Book } from '../lib/trackerL
 import SegmentedProgressBar from './SegmentedProgressBar'
 import { useTooltip } from '../lib/useTooltip'
 import ShortcutHint from './ShortcutHint'
+import { CheckIcon } from './Icons'
 
 const dimText = 'rgba(35,31,26,0.55)'
 
@@ -134,7 +135,7 @@ export default function TrackerEntryLine({
 
         {isComplete && (
           <p className="text-sm font-semibold" style={{ color: cloth }}>
-            All {book.num_chapters} chapters read ✓
+            All {book.num_chapters} chapters read <CheckIcon size={14} weight="bold" className="inline align-[-2px]" aria-hidden="true" />
           </p>
         )}
       </div>

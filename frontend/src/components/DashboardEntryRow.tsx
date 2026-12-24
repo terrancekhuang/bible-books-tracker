@@ -38,7 +38,7 @@ export default function DashboardEntryRow({ label, detail, icon, trailing, progr
     >
       {/* Wraps so a long trailing figure drops to its own line on a narrow phone. */}
       <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}>
-        {icon && <span style={{ flexShrink: 0, color: 'rgba(35,31,26,0.55)' }}>{icon}</span>}
+        {icon && <span style={{ flexShrink: 0, position: 'relative', top: 2, color: 'rgba(35,31,26,0.55)' }}>{icon}</span>}
         <span className="vol-num" style={{ fontSize: 15, fontWeight: 500, color: 'var(--color-ink)' }}>
           {label}
         </span>

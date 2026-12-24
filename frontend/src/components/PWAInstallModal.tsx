@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { detectPlatform } from '../lib/pwa'
+import { MenuIcon, ShareIcon } from './Icons'
+
+/** Sits in a line of instructions, at the text's own size. */
+const INLINE_ICON = {
+  size: '1.1em',
+  'aria-hidden': true,
+  style: { display: 'inline', verticalAlign: 'text-bottom', color: 'var(--color-gilt)', margin: '0 1px' },
+} as const
 
 interface PWAInstallModalProps {
   onDismiss: () => void
@@ -121,7 +129,7 @@ export default function PWAInstallModal({ onDismiss }: PWAInstallModalProps) {
         }}>
           {platform === 'ios' ? (
             <>
-              <Step n={1} text={<>Tap the <ShareIcon /> <strong style={{ color: 'var(--color-leaf)' }}>Share</strong> button in Safari's toolbar</>} />
+              <Step n={1} text={<>Tap the <ShareIcon {...INLINE_ICON} /> <strong style={{ color: 'var(--color-leaf)' }}>Share</strong> button in Safari's toolbar</>} />
               <Step n={2} text={<>Scroll down and tap <strong style={{ color: 'var(--color-leaf)' }}>"Add to Home Screen"</strong></>} />
               <Step n={3} text={<>Tap <strong style={{ color: 'var(--color-leaf)' }}>"Add"</strong> in the top-right corner</>} />
             </>
@@ -134,7 +142,7 @@ export default function PWAInstallModal({ onDismiss }: PWAInstallModalProps) {
                 color: 'rgba(242,236,221,0.5)',
                 lineHeight: 1.5,
               }}>Works best in <strong style={{ color: 'rgba(242,236,221,0.75)' }}>Google Chrome</strong></p>
-              <Step n={1} text={<>Tap the <MenuIcon /> <strong style={{ color: 'var(--color-leaf)' }}>menu</strong> in your browser</>} />
+              <Step n={1} text={<>Tap the <MenuIcon weight="bold" {...INLINE_ICON} /> <strong style={{ color: 'var(--color-leaf)' }}>menu</strong> in your browser</>} />
               <Step n={2} text={<>Tap <strong style={{ color: 'var(--color-leaf)' }}>"Add to Home Screen"</strong> or <strong style={{ color: 'var(--color-leaf)' }}>"Install App"</strong></>} />
               <Step n={3} text={<>Tap <strong style={{ color: 'var(--color-leaf)' }}>"Install"</strong> to confirm</>} />
             </>
@@ -211,37 +219,5 @@ function Step({ n, text }: { n: number; text: React.ReactNode }) {
         {text}
       </span>
     </div>
-  )
-}
-
-function ShareIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ display: 'inline', width: '0.9em', height: '0.9em', verticalAlign: 'text-bottom', color: 'var(--color-gilt)', margin: '0 1px' }}
-    >
-      <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" />
-      <polyline points="16 6 12 2 8 6" />
-      <line x1="12" y1="2" x2="12" y2="15" />
-    </svg>
-  )
-}
-
-function MenuIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      style={{ display: 'inline', width: '0.9em', height: '0.9em', verticalAlign: 'text-bottom', color: 'var(--color-gilt)', margin: '0 1px' }}
-    >
-      <circle cx="12" cy="5" r="1.5" />
-      <circle cx="12" cy="12" r="1.5" />
-      <circle cx="12" cy="19" r="1.5" />
-    </svg>
   )
 }

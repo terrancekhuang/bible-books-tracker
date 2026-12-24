@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ActivityDay } from './ActivityHeatmap'
 import { calendarCells, parseLocalDate, shiftMonth } from '../lib/historyLogic'
+import { CalendarIcon, CaretLeftIcon, CaretRightIcon } from './Icons'
 
 // History's jump-to-a-date button and its month popover. Only read days can be picked;
 // the arrows stop at the first month with reading and the current month.
@@ -65,9 +66,7 @@ export default function HistoryCalendar({ activity, selected, onPick }: {
           background: open ? 'rgba(35,31,26,0.08)' : 'transparent',
         }}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-          <rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" />
-        </svg>
+        <CalendarIcon size={20} aria-hidden="true" />
       </button>
 
       {open && (
@@ -82,13 +81,13 @@ export default function HistoryCalendar({ activity, selected, onPick }: {
         >
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} disabled={month <= first} aria-label="Previous month" className="disabled:opacity-30" style={arrowStyle}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+              <CaretLeftIcon size={16} aria-hidden="true" />
             </button>
             <span style={{ fontSize: 13, fontWeight: 700 }}>
               {parseLocalDate(`${month}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             </span>
             <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= last} aria-label="Next month" className="disabled:opacity-30" style={arrowStyle}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              <CaretRightIcon size={16} aria-hidden="true" />
             </button>
           </div>
           <div className="grid grid-cols-7 text-center" style={{ marginTop: 2, fontSize: 10, color: 'rgba(35,31,26,0.7)' }} aria-hidden="true">

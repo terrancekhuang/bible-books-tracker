@@ -1,19 +1,20 @@
 import { useState } from 'react'
-import type { ComponentType } from 'react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react/dist/lib/types'
 import type { BadgeTier, AchievementIcon } from '../lib/achievements'
 import { FlameIcon, BookOpenIcon, CalendarIcon, TrophyIcon } from './Icons'
 
-const ICONS: Record<AchievementIcon, ComponentType<{ size?: number }>> = {
+const ICONS: Record<AchievementIcon, PhosphorIcon> = {
   flame: FlameIcon,
   book: BookOpenIcon,
   calendar: CalendarIcon,
   trophy: TrophyIcon,
 }
 
-const TIER_CFG: Record<BadgeTier, { ring: string; inner: string; glow: string; label: string; shadow: string }> = {
+const TIER_CFG: Record<BadgeTier, { ring: string; inner: string; glyph: string; glow: string; label: string; shadow: string }> = {
   bronze: {
     ring: 'linear-gradient(145deg,#b87333 0%,#e8a87c 40%,#cd7f32 60%,#8b4513 100%)',
     inner: 'linear-gradient(145deg,#2d1500,#4a2800)',
+    glyph: '#eeb184',
     glow: 'rgba(205,127,50,0.55)',
     label: '#a05a1c',
     shadow: 'rgba(205,127,50,0.25)',
@@ -21,6 +22,7 @@ const TIER_CFG: Record<BadgeTier, { ring: string; inner: string; glow: string; l
   silver: {
     ring: 'linear-gradient(145deg,#7a7a8a 0%,#e0e0ee 40%,#9a9aaa 60%,#505060 100%)',
     inner: 'linear-gradient(145deg,#141420,#20202e)',
+    glyph: '#dcdcea',
     glow: 'rgba(150,150,180,0.5)',
     label: '#5f5f75',
     shadow: 'rgba(150,150,180,0.2)',
@@ -28,6 +30,7 @@ const TIER_CFG: Record<BadgeTier, { ring: string; inner: string; glow: string; l
   gold: {
     ring: 'linear-gradient(145deg,#b8860b 0%,#ffe066 35%,#fff3a0 50%,#ffd700 65%,#a06400 100%)',
     inner: 'linear-gradient(145deg,#1a1000,#2e1e00)',
+    glyph: '#ffe066',
     glow: 'rgba(210,166,63,0.6)',
     label: '#9a7311',
     shadow: 'rgba(210,166,63,0.25)',
@@ -35,6 +38,7 @@ const TIER_CFG: Record<BadgeTier, { ring: string; inner: string; glow: string; l
   rainbow: {
     ring: 'linear-gradient(135deg,#c0455e,#d2a63f,#0f6e78,#6b2a8f,#c0455e)',
     inner: 'linear-gradient(145deg,#0d0020,#150830)',
+    glyph: '#d9b8f0',
     glow: 'rgba(107,42,143,0.55)',
     label: '#6b2a8f',
     shadow: 'rgba(107,42,143,0.22)',
@@ -87,10 +91,10 @@ export default function AchievementMedallion({ label, criteria, tier, icon, earn
             width: '100%', height: '100%', borderRadius: '50%',
             background: earned ? cfg.inner : 'transparent',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: earned ? cfg.label : 'rgba(35,31,26,0.28)',
+            color: earned ? cfg.glyph : 'rgba(35,31,26,0.4)',
           }}
         >
-          <Icon size={26} />
+          <Icon size={32} weight="duotone" />
         </div>
       </div>
       <span

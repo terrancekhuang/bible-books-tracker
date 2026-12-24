@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useBooksQuery, useDashboardQuery } from './lib/queries'
 import { useUpdateWeeklyGoal } from './lib/useDashboardMutations'
 import { useMarkNext, useTrackerMutations } from './lib/useTrackerMutations'
-import { FlameIcon, CalendarIcon, CategoryIcon, PencilIcon, BookOpenIcon, SwapIcon } from './components/Icons'
+import { FlameIcon, CalendarIcon, CategoryIcon, PencilIcon, BookOpenIcon, SwapIcon, ArrowRightIcon } from './components/Icons'
 import Skeleton from './components/Skeleton'
 import ActivityHeatmap from './components/ActivityHeatmap'
 import DashboardEntryRow from './components/DashboardEntryRow'
@@ -233,7 +233,7 @@ export default function Dashboard() {
                     ? `${(TOTAL_CHAPTERS - totalRead).toLocaleString()} of ${TOTAL_CHAPTERS.toLocaleString()} chapters left · ${TOTAL_BOOKS - booksComplete} of ${TOTAL_BOOKS} books left · ${percent(TOTAL_CHAPTERS - totalRead, TOTAL_CHAPTERS)}% left`
                     : `${totalRead.toLocaleString()} of ${TOTAL_CHAPTERS.toLocaleString()} chapters · ${booksComplete} of ${TOTAL_BOOKS} books · ${percent(totalRead, TOTAL_CHAPTERS)}%`}
                   <span style={{ display: 'inline-flex', opacity: 0.55, transform: showRemaining ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease, opacity 0.15s ease' }}>
-                    <SwapIcon size={12} />
+                    <SwapIcon size={14} />
                   </span>
                 </button>
               ) : (
@@ -250,7 +250,7 @@ export default function Dashboard() {
           <div className="flex flex-col md:flex-row" style={fadeUp(130)}>
             <LeafMarginaliaItem
               first
-              icon={<FlameIcon size={15} />}
+              icon={<FlameIcon size={17} />}
               label="Streak"
               value={isInitialLoading ? undefined : (
                 <span onMouseEnter={streakTooltip.onMouseEnter} onMouseLeave={streakTooltip.onMouseLeave} style={streakStart ? { cursor: 'help' } : undefined}>
@@ -261,7 +261,7 @@ export default function Dashboard() {
               {isInitialLoading ? <Skeleton className="h-7 w-14 mt-1.5" /> : undefined}
             </LeafMarginaliaItem>
             <LeafMarginaliaItem
-              icon={<CalendarIcon size={15} />}
+              icon={<CalendarIcon size={17} />}
               label="Today"
               value={isInitialLoading ? undefined : `${stats?.chapters_today ?? 0} ch.`}
             >
@@ -284,7 +284,7 @@ export default function Dashboard() {
                         style={{ color: dimText }}
                         aria-label="Edit weekly goal"
                       >
-                        <PencilIcon size={12} />
+                        <PencilIcon size={14} />
                       </button>
                       {editGoalTooltip.tooltip}
                     </>
@@ -401,21 +401,22 @@ export default function Dashboard() {
                     style={{ color: dimText }}
                   >
                     {inProgressBooks.length > continueBooks.length
-                      ? `View all ${inProgressBooks.length} currently reading →`
-                      : 'View all currently reading →'}
+                      ? `View all ${inProgressBooks.length} currently reading`
+                      : 'View all currently reading'}{' '}
+                    <ArrowRightIcon size={12} className="inline align-[-1.5px]" aria-hidden="true" />
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-6 gap-2">
-                <span style={{ color: dimText }}><BookOpenIcon size={28} /></span>
+                <span style={{ color: dimText }}><BookOpenIcon size={32} weight="duotone" /></span>
                 <p className="text-sm text-center" style={{ color: dimText }}>Start reading to see books here</p>
                 <button
                   onClick={() => navigate('/tracker')}
                   className="text-xs font-medium hover:underline mt-1"
                   style={{ color: dimText }}
                 >
-                  Open Tracker →
+                  Open Tracker <ArrowRightIcon size={12} className="inline align-[-1.5px]" aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -449,7 +450,7 @@ export default function Dashboard() {
             {categoryProgress.map(({ cat, read, total, pct }) => (
               <DashboardEntryRow
                 key={cat}
-                icon={<CategoryIcon category={cat} size={13} />}
+                icon={<CategoryIcon category={cat} size={16} />}
                 label={cat}
                 trailing={`${read} / ${total} · ${percent(read, total)}%`}
                 progress={pct}

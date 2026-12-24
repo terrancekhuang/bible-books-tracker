@@ -7,6 +7,7 @@ import { useBookHistoryQuery, useCurrentUserQuery, useCyclesQuery, useHistoryQue
 import { bookActivity, formatDateRange, groupByMonth, parseLocalDate, plural } from './lib/historyLogic'
 import { leafSurfaceStyle } from './lib/leafSurface'
 import { GILT } from './lib/volumesTokens'
+import { ArrowLeftIcon, XIcon } from './components/Icons'
 
 const dimText = 'rgba(35,31,26,0.7)'
 // How far the window can scroll from a picked day before the selection lets go.
@@ -149,9 +150,7 @@ export default function History() {
           className="inline-flex items-center gap-1.5 text-sm font-semibold"
           style={{ minHeight: 44, color: 'rgba(242,236,221,0.85)' }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d="M19 12H5M11 6l-6 6 6 6" />
-          </svg>
+          <ArrowLeftIcon size={16} aria-hidden="true" />
           {fromTracker ? 'Tracker' : 'Profile'}
         </Link>
 
@@ -210,7 +209,7 @@ export default function History() {
                 <span className="inline-flex items-center rounded-full shrink-0 whitespace-nowrap" style={{ gap: 2, paddingLeft: 10, background: 'rgba(210,166,63,0.22)', fontSize: 12, fontWeight: 600 }}>
                   {parseLocalDate(sel).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   <button type="button" onClick={() => setSel(null)} aria-label="Clear date" className="flex items-center justify-center" style={{ width: 28, height: 28, color: 'var(--color-ink)' }}>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    <XIcon size={12} weight="bold" aria-hidden="true" />
                   </button>
                 </span>
               )}

@@ -9,7 +9,7 @@ import { useUpdateWeeklyGoal } from './lib/useDashboardMutations'
 import { TOTAL_CHAPTERS } from './lib/trackerLogic'
 import { plural } from './lib/historyLogic'
 import { getAchievements } from './lib/achievements'
-import { BookOpenIcon, TrophyIcon, StarIcon, TargetIcon, PencilIcon, UserIcon } from './components/Icons'
+import { BookOpenIcon, TrophyIcon, StarIcon, TargetIcon, PencilIcon, UserIcon, ArrowRightIcon } from './components/Icons'
 import AchievementMedallion from './components/AchievementMedallion'
 import DashboardEntryRow from './components/DashboardEntryRow'
 import { HistoryDayRow, HistoryEmpty, HistoryError, HistorySkeleton } from './components/HistoryDays'
@@ -191,10 +191,10 @@ export default function Profile() {
 
           {/* Lifetime figures */}
           <div className="flex flex-col md:flex-row" style={fadeUp(80)}>
-            <LeafMarginaliaItem first icon={<TrophyIcon size={15} />} label="Best Streak" value={`${stats?.best_streak ?? 0}d`} />
-            <LeafMarginaliaItem icon={<BookOpenIcon size={15} />} label="Total Chapters" value={stats?.total_chapters ?? 0} />
-            <LeafMarginaliaItem icon={<StarIcon size={15} />} label="Reading Days" value={stats?.total_days ?? 0} />
-            <LeafMarginaliaItem icon={<TargetIcon size={15} />} label="Avg Pace">
+            <LeafMarginaliaItem first icon={<TrophyIcon size={17} />} label="Best Streak" value={`${stats?.best_streak ?? 0}d`} />
+            <LeafMarginaliaItem icon={<BookOpenIcon size={17} />} label="Total Chapters" value={stats?.total_chapters ?? 0} />
+            <LeafMarginaliaItem icon={<StarIcon size={17} />} label="Reading Days" value={stats?.total_days ?? 0} />
+            <LeafMarginaliaItem icon={<TargetIcon size={17} />} label="Avg Pace">
               <span
                 className="slab text-2xl mt-1"
                 onMouseEnter={paceTooltip.onMouseEnter}
@@ -225,9 +225,7 @@ export default function Profile() {
                   style={{ minHeight: 44, marginTop: 12, letterSpacing: '0.08em', color: primaryText, border: '1px solid rgba(35,31,26,0.3)' }}
                 >
                   See full history
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
+                  <ArrowRightIcon size={14} aria-hidden="true" />
                 </Link>
               </>
             )}

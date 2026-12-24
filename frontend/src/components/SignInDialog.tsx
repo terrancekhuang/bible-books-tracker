@@ -6,6 +6,7 @@ import { useSyncContext } from '../lib/SyncContext'
 import { getToken, isGuestToken, setToken } from '../lib/auth'
 import { leafSurfaceStyle } from '../lib/leafSurface'
 import { GILT } from '../lib/volumesTokens'
+import { XIcon } from './Icons'
 
 const CONTEXT_LINE = {
   save: 'Save your progress and use it on any device.',
@@ -104,7 +105,7 @@ export default function SignInDialog() {
             className="absolute top-2 right-3 text-lg leading-none px-2 py-1"
             style={{ color: 'rgba(35,31,26,0.55)' }}
           >
-            ✕
+            <XIcon size={18} aria-hidden="true" />
           </button>
           <h2 id="sign-in-title" className="slab" style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>
             Bible Books Tracker

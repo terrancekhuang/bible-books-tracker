@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { buildChapterRuns, type SegmentState } from '../lib/trackerLogic'
 import { TOOLTIP_OPEN_DELAY, useTooltipGroup } from '../lib/TooltipGroupContext'
+import { CheckIcon } from './Icons'
 
 interface SegmentedProgressBarProps {
   total: number
@@ -180,7 +181,7 @@ export default function SegmentedProgressBar({
             color: 'var(--color-leaf)',
           }}
         >
-          Ch. {tooltip.chapter} {readSet.has(tooltip.chapter) ? '· ✓' : ''}
+          Ch. {tooltip.chapter} {readSet.has(tooltip.chapter) && <>· <CheckIcon size={11} weight="bold" className="inline" aria-label="read" /></>}
         </div>,
         document.body
       )}

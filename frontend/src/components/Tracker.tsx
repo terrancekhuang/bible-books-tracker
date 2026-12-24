@@ -13,6 +13,7 @@ import VolumeShelf from './VolumeShelf'
 import ContentsLeaf from './ContentsLeaf'
 import TrackerEntryLine, { type BookAction } from './TrackerEntryLine'
 import { FILL_MS } from './SegmentedProgressBar'
+import { ArrowLeftIcon } from './Icons'
 
 const SHELF_BACKGROUND = [
   'repeating-linear-gradient(91deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 9px)',
@@ -320,10 +321,10 @@ export default function Tracker() {
         {openedFromNav && (
           <button
             onClick={() => { setOpenedFromNav(false); navigate(-1); }}
-            className="vol-num text-sm mb-3"
+            className="vol-num text-sm mb-3 inline-flex items-center gap-1.5"
             style={{ color: 'rgba(242,236,221,0.6)' }}
           >
-            ← Back
+            <ArrowLeftIcon size={14} aria-hidden="true" /> Back
           </button>
         )}
 

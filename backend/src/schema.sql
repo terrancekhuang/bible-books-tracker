@@ -110,8 +110,13 @@ CREATE TABLE IF NOT EXISTS chapter_progress (
   pass_number    INTEGER NOT NULL DEFAULT 1,
   chapter_number INTEGER NOT NULL,
   logged_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  tz_offset      SMALLINT,
   PRIMARY KEY (user_id, cycle_id, book_id, pass_number, chapter_number)
 );
+
+-- Minutes east of UTC where the chapter was logged, so its local day stays put when the
+-- reader travels. NULL (rows from before this column) follows the viewer's offset instead.
+ALTER TABLE chapter_progress ADD COLUMN IF NOT EXISTS tz_offset SMALLINT;
 
 -- A book can be read more than once in a cycle: Reset starts a new pass instead of
 -- deleting. Existing rows become pass 1; the key widens to take the pass in.

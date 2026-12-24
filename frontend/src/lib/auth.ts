@@ -47,9 +47,12 @@ export function ensureSession(): Promise<void> {
 
 export function authHeaders(): HeadersInit {
   const token = getToken()
-  return token
-    ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
-    : { 'Content-Type': 'application/json' }
+  return {
+    'Content-Type': 'application/json',
+    // Saved with each logged chapter, so its day stays put when the reader travels.
+    'X-Tz-Offset': String(-new Date().getTimezoneOffset()),
+    ...(token && { Authorization: `Bearer ${token}` }),
+  }
 }
 
 /**

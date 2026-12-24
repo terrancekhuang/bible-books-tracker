@@ -78,6 +78,27 @@ class TestLocalCalendarRules:
         assert reading_history.rhythm(user_id, 0)['all_time']['by_part_of_day']['afternoon'] == 1
         assert reading_history.rhythm(user_id, 120)['all_time']['by_part_of_day']['evening'] == 1
 
+    def test_a_chapters_own_offset_beats_the_viewers(self, test_user, seed_chapter):
+        """Read at 00:38 in New York, then viewed from Los Angeles: the day doesn't move."""
+        user_id, _ = test_user
+        when = datetime(2024, 1, 10, 5, 38, tzinfo=timezone.utc)
+        seed_chapter(when, chapter=1, tz_offset=-300)
+        seed_chapter(when, chapter=2)  # from before offsets were saved: follows the viewer
+
+        assert reading_history.activity(user_id, -480) == [
+            {'logged_at': '2024-01-09', 'chapters': 1}, {'logged_at': '2024-01-10', 'chapters': 1}]
+        assert reading_history.activity(user_id, -300) == [{'logged_at': '2024-01-10', 'chapters': 2}]
+
+    def test_chapters_today_uses_the_chapters_own_day(self, test_user, seed_chapter):
+        user_id, _ = test_user
+        now = datetime.now(timezone.utc)
+        # Whatever the hour, one of these offsets puts the chapter on another date than UTC's.
+        other = 840 if now.hour >= 12 else -720
+        seed_chapter(now, chapter=1, tz_offset=other)
+
+        assert reading_history.stats(user_id, 0)['chapters_today'] == 0
+        assert reading_history.stats(user_id, other)['chapters_today'] == 1
+
 
 # ── Streaks ───────────────────────────────────────────────────────────────────
 

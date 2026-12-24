@@ -1,5 +1,6 @@
 from unittest.mock import patch
 from datetime import datetime, timezone, timedelta
+import pytest
 import psycopg2
 import os
 
@@ -315,6 +316,20 @@ class TestUpdateProgress:
     def test_requires_auth(self, client):
         resp = client.post('/api/progress', json={'book_name': 'Genesis', 'chapters': [1]})
         assert resp.status_code == 401
+
+
+class TestLoggedTzOffset:
+    def _logged(self, client, auth_headers, test_user, offset):
+        client.post('/api/progress', headers={**auth_headers, 'X-Tz-Offset': offset},
+                    json={'book_name': 'Genesis', 'chapters': [1]})
+        return _sql("SELECT tz_offset FROM chapter_progress WHERE user_id = %s", (test_user[0],))
+
+    def test_is_saved_with_the_chapter(self, client, auth_headers, test_user):
+        assert self._logged(client, auth_headers, test_user, '-300') == [(-300,)]
+
+    @pytest.mark.parametrize('bad', ['junk', '99999'])
+    def test_a_bad_one_is_dropped_but_the_chapter_is_kept(self, client, auth_headers, test_user, bad):
+        assert self._logged(client, auth_headers, test_user, bad) == [(None,)]
 
 
 class TestUndoProgress:

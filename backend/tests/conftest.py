@@ -93,7 +93,7 @@ def auth_headers(test_user):
 
 @pytest.fixture
 def seed_chapter(test_user):
-    """Logs a chapter at an explicit time. Yields seed(when, chapter=N, book_id=N, pass_number=N, cycle=N).
+    """Logs a chapter at an explicit time. Yields seed(when, chapter=N, book_id=N, pass_number=N, cycle=N, tz_offset=N).
 
     POSTing to /api/progress stamps logged_at = NOW(), so every row lands on today's
     weekday and hour — useless for anything that reads a pattern out of the timestamps.
@@ -103,7 +103,7 @@ def seed_chapter(test_user):
     conn = _raw_conn()
     cur = conn.cursor()
 
-    def seed(when, chapter=1, book_id=1, pass_number=1, cycle=1):
+    def seed(when, chapter=1, book_id=1, pass_number=1, cycle=1, tz_offset=None):
         cur.execute("""
             INSERT INTO reading_cycles (user_id, cycle_number) VALUES (%s, %s)
             ON CONFLICT (user_id, cycle_number) DO UPDATE SET cycle_number = EXCLUDED.cycle_number
@@ -114,9 +114,9 @@ def seed_chapter(test_user):
         # so callers vary `chapter` to log more than one row.
         cur.execute("""
             INSERT INTO chapter_progress
-                (user_id, cycle_id, book_id, pass_number, chapter_number, logged_at)
-            VALUES (%s, %s, %s, %s, %s, %s)
-        """, (user_id, cycle_id, book_id, pass_number, chapter, when))
+                (user_id, cycle_id, book_id, pass_number, chapter_number, logged_at, tz_offset)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (user_id, cycle_id, book_id, pass_number, chapter, when, tz_offset))
         conn.commit()
 
     yield seed

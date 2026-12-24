@@ -53,6 +53,14 @@ def _tz_offset() -> int:
     return int(request.args.get('tz_offset', 0))
 
 
+def _logged_tz_offset() -> int | None:
+    """The offset a write is logged at, from `X-Tz-Offset`. A header, not part of the body, so
+    a replayed offline write carries the offset it's replayed at, matching its `logged_at`.
+    None if missing or impossible: better an undated chapter than a refused one."""
+    offset = request.headers.get('X-Tz-Offset', type=int)
+    return offset if offset is not None and -12 * 60 <= offset <= 14 * 60 else None
+
+
 def _user_id() -> int | None:
     """The caller's user, or None for a signed-out visitor on an optional-JWT route."""
     identity = get_jwt_identity()
@@ -238,9 +246,9 @@ def merge_guest(cur, guest_id: int, user_id: int) -> int:
                   'guest': guest_id, 'guest_cycle': guest_cycle}
         # The guest's pass 1 lands on the account's current pass, later passes after it.
         cur.execute("""
-            INSERT INTO chapter_progress (user_id, cycle_id, book_id, pass_number, chapter_number, logged_at)
+            INSERT INTO chapter_progress (user_id, cycle_id, book_id, pass_number, chapter_number, logged_at, tz_offset)
             SELECT %(user)s, %(cycle)s, g.book_id, g.pass_number + COALESCE(a.current_pass, 1) - 1,
-                   g.chapter_number, g.logged_at
+                   g.chapter_number, g.logged_at, g.tz_offset
             FROM chapter_progress g
             LEFT JOIN book_passes a ON a.cycle_id = %(cycle)s AND a.book_id = g.book_id
             WHERE g.user_id = %(guest)s AND g.cycle_id = %(guest_cycle)s
@@ -374,9 +382,10 @@ def update_progress():
                 return jsonify({'success': False, 'error': 'No valid chapter numbers provided'}), 400
 
             pass_number = current_pass(cur, cycle_id, book_id)
+            tz_offset = _logged_tz_offset()
             inserted_rows = execute_values(cur,
-                "INSERT INTO chapter_progress (user_id, cycle_id, book_id, pass_number, chapter_number) VALUES %s ON CONFLICT DO NOTHING RETURNING chapter_number",
-                [(user_id, cycle_id, book_id, pass_number, ch) for ch in chapter_numbers],
+                "INSERT INTO chapter_progress (user_id, cycle_id, book_id, pass_number, chapter_number, tz_offset) VALUES %s ON CONFLICT DO NOTHING RETURNING chapter_number",
+                [(user_id, cycle_id, book_id, pass_number, ch, tz_offset) for ch in chapter_numbers],
                 fetch=True,
             )
             newly_inserted = len(inserted_rows)

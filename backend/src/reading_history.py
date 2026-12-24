@@ -3,7 +3,8 @@
 Every function here takes `(user_id, tz_offset)` and returns plain data. Callers do not
 hold a cursor, a connection or a transaction — this module opens and releases its own.
 
-`tz_offset` is minutes east of UTC (`-getTimezoneOffset()` on the client).
+`tz_offset` is minutes east of UTC (`-getTimezoneOffset()` on the client). It decides what
+"today" is, and dates any chapter that didn't record an offset of its own.
 """
 
 from datetime import date, datetime, timezone, timedelta
@@ -17,10 +18,14 @@ from db import db_cursor
 # happens to think it is, silently reshaping the heatmap, streaks and rhythm for any session
 # that isn't UTC. Pinning to UTC makes the offset the only shift that applies.
 #
+# A chapter's own `tz_offset`, saved when it was logged, wins over the viewer's: otherwise
+# travelling moves late-night reading onto a different day. Compare local days with this
+# fragment too, never `logged_at` against a local midnight, or the two rules disagree.
+#
 # Interpolated rather than retyped so the rule has exactly one definition. It consumes the
 # named parameter `tz`, which is why every query in this module binds by name: the fragment
 # can then appear as many times as a query needs it without any positional bookkeeping.
-LOCAL_TS = "((logged_at AT TIME ZONE 'UTC') + INTERVAL '1 minute' * %(tz)s)"
+LOCAL_TS = "((logged_at AT TIME ZONE 'UTC') + INTERVAL '1 minute' * COALESCE(tz_offset, %(tz)s))"
 
 # Narrows chapter_progress to one of the user's cycles by number, or leaves it whole when
 # `cycle` is None. Consumes the named parameters `user` and `cycle`.
@@ -103,31 +108,22 @@ def activity(user_id: int, tz_offset: int) -> list[dict]:
 # ── Stats ─────────────────────────────────────────────────────────────────────
 
 def _stats(cur, user_id: int, tz_offset: int) -> dict:
-    local_now = datetime.now(timezone.utc) + timedelta(minutes=tz_offset)
-    local_today = local_now.date()
-    today_start_utc = datetime(local_today.year, local_today.month, local_today.day,
-                               tzinfo=timezone.utc) - timedelta(minutes=tz_offset)
-    today_end_utc = today_start_utc + timedelta(days=1)
-    week_start_date = local_today - timedelta(days=local_today.weekday())
-    week_start_utc = datetime(week_start_date.year, week_start_date.month, week_start_date.day,
-                              tzinfo=timezone.utc) - timedelta(minutes=tz_offset)
+    local_today = (datetime.now(timezone.utc) + timedelta(minutes=tz_offset)).date()
+    week_start = local_today - timedelta(days=local_today.weekday())
     seven_days_ago = datetime.now(timezone.utc) - timedelta(days=7)
 
     cur.execute(f"""
         SELECT
             COUNT(*) AS total_chapters,
             COUNT(DISTINCT {LOCAL_TS}::date) AS total_days,
-            COUNT(*) FILTER (
-                WHERE logged_at >= %(today_start)s AND logged_at < %(today_end)s
-            ) AS chapters_today,
-            COUNT(*) FILTER (WHERE logged_at >= %(week_start)s) AS chapters_this_week,
+            COUNT(*) FILTER (WHERE {LOCAL_TS}::date = %(today)s) AS chapters_today,
+            COUNT(*) FILTER (WHERE {LOCAL_TS}::date >= %(week_start)s) AS chapters_this_week,
             COUNT(*) FILTER (WHERE logged_at >= %(seven_days_ago)s) AS chapters_last_7_days
         FROM chapter_progress
         WHERE user_id = %(user)s
     """, {
         'tz': tz_offset, 'user': user_id,
-        'today_start': today_start_utc, 'today_end': today_end_utc,
-        'week_start': week_start_utc, 'seven_days_ago': seven_days_ago,
+        'today': local_today, 'week_start': week_start, 'seven_days_ago': seven_days_ago,
     })
     agg = cur.fetchone()
 
@@ -234,12 +230,10 @@ def _rhythm(cur, user_id: int, tz_offset: int) -> dict:
     # This month, in the reader's local calendar — always a subset of last_90_days (at most
     # 31 days), which is itself a subset of all_time, so membership only ever adds windows.
     local_today = (datetime.now(timezone.utc) + timedelta(minutes=tz_offset)).date()
-    month_start_utc = datetime(local_today.year, local_today.month, 1,
-                                tzinfo=timezone.utc) - timedelta(minutes=tz_offset)
 
     params = {
         'tz': tz_offset, 'user': user_id,
-        'cutoff': recent_cutoff_utc, 'month_start': month_start_utc,
+        'cutoff': recent_cutoff_utc, 'month_start': local_today.replace(day=1),
     }
     windows = {
         'all_time': _empty_window(),
@@ -254,7 +248,7 @@ def _rhythm(cur, user_id: int, tz_offset: int) -> dict:
         SELECT EXTRACT(ISODOW FROM {LOCAL_TS})::int AS weekday,
                EXTRACT(HOUR  FROM {LOCAL_TS})::int  AS hour,
                (logged_at >= %(cutoff)s)            AS recent,
-               (logged_at >= %(month_start)s)       AS this_month,
+               ({LOCAL_TS}::date >= %(month_start)s) AS this_month,
                COUNT(*)                             AS chapters
         FROM chapter_progress
         WHERE user_id = %(user)s
@@ -286,7 +280,7 @@ def _rhythm(cur, user_id: int, tz_offset: int) -> dict:
                COUNT(DISTINCT {LOCAL_TS}::date)
                    FILTER (WHERE logged_at >= %(cutoff)s) AS recent_days,
                COUNT(DISTINCT {LOCAL_TS}::date)
-                   FILTER (WHERE logged_at >= %(month_start)s) AS month_days
+                   FILTER (WHERE {LOCAL_TS}::date >= %(month_start)s) AS month_days
         FROM chapter_progress
         WHERE user_id = %(user)s
           AND logged_at NOT IN (SELECT logged_at FROM bulk_logged_at)

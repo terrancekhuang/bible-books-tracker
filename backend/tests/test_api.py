@@ -190,6 +190,18 @@ class TestAuthMe:
         resp = client.get('/auth/me')
         assert resp.status_code == 401
 
+    def test_unverifiable_token_is_401(self, client, test_user):
+        """Signed with another secret — the frontend only drops a dead session on a 401."""
+        import jwt
+        from datetime import datetime, timedelta, timezone
+        token = jwt.encode(
+            {'sub': str(test_user[0]), 'type': 'access', 'jti': 'x', 'fresh': False,
+             'exp': datetime.now(timezone.utc) + timedelta(days=1)},
+            'some-other-secret-at-least-32-bytes-long', algorithm='HS256')
+        for path in ('/auth/me', '/api/books'):
+            resp = client.get(path, headers={'Authorization': f'Bearer {token}'})
+            assert resp.status_code == 401
+
 
 class TestSessionRefresh:
     """A signed-in token over a day old comes back renewed in X-Access-Token."""

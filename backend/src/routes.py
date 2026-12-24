@@ -28,6 +28,13 @@ def _user_exists(_header, claims):
         return cur.fetchone()
 
 
+@jwt.invalid_token_loader
+def _invalid_token(reason):
+    """A token that won't verify (say, signed with an old JWT_SECRET_KEY) is a dead session too.
+    The library's default 422 would leave the frontend resending it forever."""
+    return jsonify({'msg': reason}), 401
+
+
 @app.after_request
 def refresh_session(response):
     """Slides a signed-in session forward: a token more than a day old comes back renewed in

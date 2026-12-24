@@ -85,37 +85,25 @@ export default function PWAInstallModal({ onDismiss }: PWAInstallModalProps) {
           alignSelf: 'center', marginBottom: '0.25rem',
         }} />
 
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.9rem' }}>
-          <div style={{
-            width: 48, height: 48, borderRadius: 12, flexShrink: 0,
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid rgba(210,166,63,0.3)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1.5rem',
-            color: 'var(--color-gilt)',
+        <div>
+          <p style={{
+            margin: 0,
+            fontWeight: 600,
+            fontSize: '1rem',
+            color: 'var(--color-leaf)',
+            letterSpacing: '0.02em',
           }}>
-            ✦
-          </div>
-          <div>
-            <p style={{
-              margin: 0,
-              fontWeight: 600,
-              fontSize: '1rem',
-              color: 'var(--color-leaf)',
-              letterSpacing: '0.02em',
-            }}>
-              Add to Home Screen
-            </p>
-            <p style={{
-              margin: '0.25rem 0 0',
-              fontWeight: 300,
-              fontSize: '0.8rem',
-              color: 'rgba(242,236,221,0.55)',
-              lineHeight: 1.5,
-            }}>
-              Install Bible Books Tracker for quick access and a better experience.
-            </p>
-          </div>
+            Add to Home Screen
+          </p>
+          <p style={{
+            margin: '0.25rem 0 0',
+            fontWeight: 300,
+            fontSize: '0.8rem',
+            color: 'rgba(242,236,221,0.55)',
+            lineHeight: 1.5,
+          }}>
+            Install Bible Books Tracker for quick access and a better experience.
+          </p>
         </div>
 
         <div style={{

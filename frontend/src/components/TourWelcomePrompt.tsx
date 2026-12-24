@@ -23,8 +23,7 @@ export default function TourWelcomePrompt({ onStart, onDismiss }: TourWelcomePro
           }}
           onClick={e => e.stopPropagation()}
         >
-          <p style={{ fontSize: 26 }}>✦</p>
-          <h2 className="slab text-lg font-semibold mt-2" style={{ color: 'var(--color-gilt)' }}>
+          <h2 className="slab text-lg font-semibold" style={{ color: 'var(--color-gilt)' }}>
             Welcome to Bible Books Tracker
           </h2>
           <p className="text-sm mt-2" style={{ color: 'rgba(242,236,221,0.7)', lineHeight: 1.5 }}>
